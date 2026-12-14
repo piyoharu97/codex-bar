@@ -16,7 +16,7 @@ struct DesktopFace: View {
                       secondary: background == WidgetBackground.glass.rawValue ? Color.black.opacity(0.62) : .gray,
                       logoLabel: (IconChoice(rawValue: iconChoice) ?? .codex).title,
                       logo: (IconChoice(rawValue: iconChoice) ?? .codex).logo)
-                .padding(18).frame(width: 210, height: 190)
+                .padding(18).frame(width: 210, height: model.snapshot.visibleWindows.count > 1 ? 190 : 154)
                 .background { DesktopBackground(style: WidgetBackground(rawValue: background) ?? .dark) }
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .preferredColorScheme(.dark)
@@ -44,7 +44,7 @@ struct DesktopFace: View {
         model = QuotaModel()
         UNUserNotificationCenter.current().delegate = self
         updater = UpdateModel()
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 210, height: 190),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 210, height: model.snapshot.visibleWindows.count > 1 ? 190 : 154),
                           styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.title = "Codex bar"
@@ -61,6 +61,7 @@ struct DesktopFace: View {
         window.delegate = self
         if !window.setFrameUsingName("CodexQuotaDesktopPosition") { resetPosition() }
         ensureVisible()
+        resizeCard()
         window.setFrameAutosaveName("CodexQuotaDesktopPosition")
         window.orderFrontRegardless()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -74,6 +75,8 @@ struct DesktopFace: View {
         menuTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.rebuildMenu() }
         }
+        NotificationCenter.default.addObserver(forName: .quotaUpdated,
+            object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.resizeCard() } }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
             object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.ensureVisible() } }
     }
@@ -87,6 +90,16 @@ struct DesktopFace: View {
             menuIcon.isTemplate = false
             statusItem.button?.image = menuIcon
         }
+    }
+    func resizeCard() {
+        guard let window else { return }
+        let height: CGFloat = model.snapshot.visibleWindows.count > 1 ? 190 : 154
+        var frame = window.frame
+        guard frame.height != height || frame.width != 210 else { return }
+        frame.origin.y = frame.maxY - height
+        frame.size = NSSize(width: 210, height: height)
+        window.setFrame(frame, display: true)
+        ensureVisible()
     }
     func ensureVisible() {
         if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(window.frame) }) { resetPosition() }

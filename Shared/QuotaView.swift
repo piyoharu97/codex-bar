@@ -27,11 +27,23 @@ struct QuotaView: View {
                     .scaledToFit()
                     .frame(width: 22, height: 22)
                     .accessibilityLabel(logoLabel)
-                Spacer()
+                Spacer(minLength: 8)
+                Text(snapshot.planName ?? "プラン未取得")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(secondary)
+                    .lineLimit(1).truncationMode(.tail)
+                    .help("ログイン中のプラン: " + (snapshot.planName ?? "未取得"))
                 Circle().fill(snapshot.error != nil || snapshot.stale(at: date) ? Color.orange : accent).frame(width: 5, height: 5)
             }
-            row("5時間", window: snapshot.fiveHour)
-            row("週間", window: snapshot.weekly)
+            if snapshot.visibleWindows.isEmpty {
+                Text(snapshot.updatedAt == nil ? "使用量を取得できません" : "利用枠は未提供")
+                    .font(.system(size: 12)).foregroundStyle(secondary)
+                    .frame(maxWidth: .infinity, minHeight: 45, alignment: .leading)
+            } else {
+                ForEach(Array(snapshot.visibleWindows.enumerated()), id: \.offset) { _, window in
+                    row(window.title, window: window)
+                }
+            }
             HStack(spacing: 4) {
                 Text(status)
                 Spacer(minLength: 0)
@@ -47,7 +59,7 @@ struct QuotaView: View {
                 Text(title).font(.system(size: 11)).foregroundStyle(secondary)
                 Spacer()
                 Text(window.map { "\(Int($0.remaining.rounded(.down)))%" } ?? "—")
-                    .font(.system(size: 18, weight: .medium, design: .rounded)).monospacedDigit()
+                    .font(.system(size: snapshot.visibleWindows.count == 1 ? 28 : 18, weight: .medium, design: .rounded)).monospacedDigit()
             }
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {

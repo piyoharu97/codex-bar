@@ -64,7 +64,18 @@ struct CodexClient {
         try send(["id": 2, "method": "account/rateLimits/read"])
         let result = try response(2)
         let data = try JSONSerialization.data(withJSONObject: result)
-        do { return try JSONDecoder().decode(LimitsResponse.self, from: data).snapshot() }
+        do {
+            var snapshot = try JSONDecoder().decode(LimitsResponse.self, from: data).snapshot()
+            if snapshot.planName == nil {
+                // Read only the plan name; do not persist account email or identifiers.
+                try? send(["id": 3, "method": "account/read", "params": ["refreshToken": false]])
+                if let accountResult = try? response(3),
+                   let account = accountResult["account"] as? [String: Any] {
+                    snapshot.planType = account["planType"] as? String
+                }
+            }
+            return snapshot
+        }
         catch let error as FetchError { throw error }
         catch { throw FetchError.protocolError }
     }

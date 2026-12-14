@@ -16,5 +16,8 @@ for line in sys.stdin:
         # Exercise partial stdout reads.
         sys.stdout.write(text[:12]); sys.stdout.flush()
         sys.stdout.write(text[12:]+'\n'); sys.stdout.flush()
+    elif request['method'] == 'account/read':
+        assert request['params']['refreshToken'] is False
+        print(json.dumps({'id':request['id'],'result':{'account':{'type':'chatgpt','planType':'prolite','email':'not-stored@example.invalid'}}}),flush=True)
     else:
         raise RuntimeError('Unexpected request: no inference or auth mutations permitted')

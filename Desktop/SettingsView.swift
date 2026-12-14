@@ -23,6 +23,7 @@ struct DesktopSettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Codex bar").font(.title2.weight(.semibold))
                     Text(version).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text("プラン: " + (model.snapshot.planName ?? "未取得")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             GroupBox("アイコン") {
